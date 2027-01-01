@@ -120,3 +120,7 @@ the title. Keep pages short: people read them 200 bytes at a time. Start each li
 Add a file to `meshboard/apps` with `HELP` and `handle(srv, user, s, args)` returning the reply text, then
 list it in `APPS` and the menu in `meshboard/server.py`. Tests: `python -m pip install -r requirements-dev.txt`, then
 `python -m pytest`
+
+## License
+
+[MIT](LICENSE)
