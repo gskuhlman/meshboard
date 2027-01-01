@@ -1,0 +1,67 @@
+# Meshboard settings. Restart the server after changing anything.
+
+[server]
+name = "Meshboard"
+database = "meshboard.db"
+join = "open"             # "open": anyone may use it.  "approval": an admin must OK each user.
+admins = []               # Your node IDs, e.g. ["!a1b2c3d4"]
+require_encrypted = true  # Only accept encrypted DMs (firmware 2.5+). Stops faked node IDs.
+boards = ["General", "Repairs", "Events"]   # Created on first run only
+
+[radio]
+serial_port = ""          # "" finds the USB radio itself. Or "COM5", "/dev/ttyUSB0"
+tcp_host = ""             # Set this to use a networked radio instead of USB
+
+[limits]
+message_bytes = 200       # Largest single message
+send_gap_seconds = 4.0    # Quiet time between our transmissions
+ack_timeout_seconds = 60
+retries = 1               # Extra tries, on top of the radio's own
+commands_per_minute = 12
+searches_per_hour = 10    # Per user
+
+[search]
+enabled = true
+engines = "duckduckgo,yahoo,brave"   # Who receives your users' questions
+region = "us-en"
+results = 6
+read_pages = 3            # How many result pages to open and read
+slow_notice_seconds = 12  # Send "Still working" if a search takes longer than this
+
+[weather]
+enabled = true            # Forecasts need internet. Mesh sensor readings work either way
+units = "us"              # "us" or "metric"
+alert_check_minutes = 5   # How often to look for new severe alerts for people who sent S ON
+
+[location]
+wait_seconds = 45         # How long to wait when asking a user's radio where it is
+
+[knowledge]
+folder = "knowledge"      # Put .md or .txt files here. Changes show up straight away
+
+[ai]
+enabled = true            # Q: questions answered by Ollama on this server, without internet
+questions_per_hour = 20   # Per user
+
+[web]
+enabled = true            # The web page, for browsers on your own network only
+port = 9080
+url = ""                  # Address to tell people. "" works it out, e.g. http://192.168.1.50:9080
+sign_in_code = true       # false: people just type their name, so anyone on your network can use anyone's account and mail.
+                          # true: they need a code texted to their radio (send WEB)
+
+[backup]
+enabled = true
+folder = "backups"        # A USB stick or network drive is safest: a copy on the same disk dies with it
+hour = 3                  # 0 to 23. Missed backups run when the server next starts
+keep = 14                 # Older ones are deleted
+
+[health]
+low_battery = 30          # Percent. For nodes an admin watches with H ON
+quiet_hours = 12          # Warn when a watched node hasn't been heard for this long
+
+[ollama]
+enabled = true
+url = "http://127.0.0.1:11434"
+model = "gemma4:latest"
+timeout_seconds = 120

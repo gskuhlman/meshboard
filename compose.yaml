@@ -1,0 +1,38 @@
+name: meshboard
+
+services:
+  meshboard:
+    build: .
+    image: meshboard
+    restart: unless-stopped
+    # Shares the machine's network, so Ollama at 127.0.0.1 just works. The web page is on port 9080 (see data/config.toml).
+    network_mode: host
+    # The user that owns the data folder. Run "id" to see yours.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: ${TZ:-America/Chicago}
+    volumes:
+      - ./data:/data
+      - ${BACKUPS:-./data/backups}:/data/backups     # set BACKUPS in .env to use another disk
+    # USB radio. For a radio on Wi-Fi, delete "devices" and "group_add" and set tcp_host in data/config.toml.
+    devices:
+      - "${RADIO:-/dev/ttyACM0}:/dev/ttyACM0"
+    group_add:
+      - "${RADIO_GROUP:-20}"     # "dialout" on Debian, Ubuntu and Raspberry Pi OS
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+  # Only if Ollama isn't already installed:  docker compose --profile ollama up -d
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:

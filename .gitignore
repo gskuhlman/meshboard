@@ -1,0 +1,15 @@
+# Private: settings, messages, positions, backups
+/config.toml
+*.db
+*.db-*
+*.log
+*.zip
+/backups/
+/before-restore/
+/data/
+.env
+
+__pycache__/
+.pytest_cache/
+.venv/
+venv/

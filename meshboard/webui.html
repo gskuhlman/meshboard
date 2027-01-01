@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meshboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101716);--ink:light-dark(#12211f,#e8f0ee);--soft:light-dark(#5a6b68,#9db0ac);
+--line:light-dark(#d5dedc,#2b3836);--mine:light-dark(#dff3ea,#1d3b33);--rail:#0c4a43;--railink:#e9f6f2;--hot:#ffc53d;--act:light-dark(#0b6b5f,#6fd6c3);--bad:light-dark(#b3261e,#ff9c92)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+#app{height:100%;display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
+nav{min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;background:var(--rail);color:var(--railink);overflow-y:auto;padding:18px 12px;display:flex;flex-direction:column;gap:14px}
+nav h1{font-size:22px;line-height:1.1;margin:0 8px}
+nav h2{font-size:13px;font-weight:600;margin:0 8px 2px;opacity:.75}
+nav button{display:flex;gap:10px;width:100%;align-items:center;min-height:40px;padding:4px 8px;border:0;border-radius:6px;background:none;text-align:left}
+nav button b{width:1.2em;color:var(--hot);font-family:ui-monospace,Consolas,monospace}
+nav button:hover{background:#ffffff1c}
+nav button[aria-current=true]{background:#ffffff2e;font-weight:600}
+nav .count{margin-left:auto;background:var(--hot);color:#1d1600;border-radius:9px;padding:0 7px;font-size:13px;font-weight:700}
+.who{margin-top:auto}
+main{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,calc((100% - 760px)/2));display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(100%,620px);white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--mine);padding:7px 13px;border-radius:14px 14px 3px 14px;font-weight:600}
+.reply{padding:4px 0 10px}
+.note{border:1px solid var(--line);border-left:0;border-right:0;padding:8px 0;width:100%}
+.msg time{display:block;font-size:13px;color:var(--soft);font-weight:400}
+.open{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;margin:0 -8px;border-radius:6px;color:var(--act);white-space:normal}
+.open:hover{background:var(--mine)}
+.empty{margin:auto;color:var(--soft);text-align:center;max-width:34ch}
+#bar{border-top:1px solid var(--line);padding:10px max(20px,calc((100% - 760px)/2)) max(14px,env(safe-area-inset-bottom))}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
+#chips button,.plain{flex:none;min-height:36px;border:1px solid var(--line);background:none;border-radius:18px;padding:4px 14px}
+#chips button:hover{border-color:var(--act)}
+form{display:flex;gap:8px}
+input{flex:1;min-height:46px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);padding:8px 12px}
+.go{min-height:46px;border:0;border-radius:8px;background:#0b6b5f;color:#fff;font-weight:700;padding:8px 20px}
+.go:disabled{opacity:.5}
+.err{color:var(--bad);margin:8px 0 0;min-height:1.5em}
+#login{min-height:100%;display:grid;place-items:center;background:var(--rail);padding:20px}
+#login div{background:var(--bg);border-radius:12px;padding:32px;width:min(100%,430px)}
+#login h1{margin:0 0 12px;font-size:34px;line-height:1.05}
+#login kbd{font:700 1.05em ui-monospace,Consolas,monospace;background:var(--mine);padding:2px 8px;border-radius:4px}
+#login input{font:600 24px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+@media(max-width:720px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+nav{flex-direction:row;gap:4px;padding:8px 10px;overflow-x:auto;align-items:center}
+nav h1,nav h2{display:none}nav section{display:flex;gap:4px;flex:none}
+nav button{width:auto;white-space:nowrap;min-height:44px;gap:6px}.who{margin:0}
+#login form{flex-wrap:wrap}#login .go{width:100%}}
+</style>
+</head>
+<body>
+<div id="login" hidden><div>
+  <h1>Sign in</h1>
+  <p id="how"></p>
+  <form id="signin"><input id="code" required><button class="go">Sign in</button></form>
+  <p class="err" id="loginerr" role="alert"></p>
+  <button class="plain" id="create" type="button" hidden></button>
+</div></div>
+<div id="app" hidden>
+  <nav id="nav" aria-label="Apps"></nav>
+  <main>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div id="bar">
+      <div id="chips"></div>
+      <form id="send"><input id="text" autocomplete="off" maxlength="2000" aria-label="Message" placeholder="Type a command or pick an app"><button class="go">Send</button></form>
+      <p class="err" id="err" role="alert" hidden></p>
+    </div>
+  </main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// Text ending in a space goes into the box to finish; anything else is sent straight away
+const CHIPS={
+ B:[["Boards","B"],["Post here","B P "],["Answer #","B A "],["Delete #","B D "]],
+ M:[["Inbox","M"],["Write to…","M "],["Answer #","M A "],["Delete #","M D "]],
+ N:[["Latest","N"],["Publish (editors)","N P "]],
+ V:[["Open polls","V"],["New poll","V P "],["Vote","V "]],
+ C:[["Who's in","C"],["I'm OK","C ok"],["I need…","C need "],["Emergency","C SOS "],["Start roll call (editors)","C OPEN "],["Text everyone (editors)","C CALL"],["Close it (editors)","C CLOSE"]],
+ J:[["Open jobs","J"],["New job","J P "],["Take #","J TAKE "],["Finish #","J DONE "],["Add note #","J A "],["Finished jobs","J OLD"]],
+ L:[["List","L"],["Post mine from GPS","L P"],["Delete mine","L D"]],
+ W:[["Where I am","W"],["Another place","W "],["Mesh sensors","W L"]],
+ S:[["Alerts here","S"],["Another place","S "],["Reports","S R"],["Report something","S P "]],
+ U:[["Where I am","U"],["Another place","U "]],
+ K:[["All pages","K"],["Search","K "]],
+ Q:[["Ask","Q "],["Start over","Q NEW"]],
+ F:[["Search the web","F "]],
+ H:[["Summary","H"],["Recent nodes","H L"],["Find a node","H "]]};
+const ASKS=["Q","F"];           // these need a question first, so clicking them just starts one
+let current="",last=0,on=false,me={};
+
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=="/api/login"){signedOut();throw new Error("")}
+  if(!r.ok)throw Object.assign(new Error(d.error||"Something went wrong"),{isNew:d.new});
+  return d;
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function fail(e){const m=e.message==="Failed to fetch"?"Can't reach the server":e.message;$("err").textContent=m;$("err").hidden=!m}
+
+function drawNav(){
+  const nav=$("nav");nav.replaceChildren(el("h1",me.name));
+  for(const g of me.menu){
+    const s=el("section");s.append(el("h2",g.title));
+    for(const a of g.apps){
+      const b=el("button");b.type="button";b.dataset.key=a.key;b.append(el("b",a.key),el("span",a.name[0].toUpperCase()+a.name.slice(1)));
+      if(a.key==="M"){const c=el("span","","count");c.id="unread";b.append(c)}
+      b.onclick=()=>{choose(a.key);ASKS.includes(a.key)?fill(a.key+" "):send(a.key)};
+      s.append(b);
+    }
+    nav.append(s);
+  }
+  const out=el("button","Sign out "+me.handle,"who");out.type="button";
+  out.onclick=async()=>{try{await api("/api/logout",{});signedOut()}catch(e){fail(e)}};
+  nav.append(out);unread(me.unread);
+}
+function unread(n){const c=$("unread");c.textContent=n||"";c.hidden=!n}
+function choose(key){
+  if(!CHIPS[key])return;
+  current=key;
+  for(const b of document.querySelectorAll("nav [data-key]"))b.setAttribute("aria-current",b.dataset.key===key);
+  $("chips").replaceChildren(...CHIPS[key].map(([label,text])=>{
+    const b=el("button",label);b.type="button";b.onclick=()=>text.endsWith(" ")?fill(text):send(text);return b}));
+}
+function fill(text){$("text").value=text;$("text").focus()}
+async function send(text){
+  $("err").hidden=true;
+  const m=/^([a-z])(\s|\d|$)/i.exec(text);
+  if(m)choose(m[1].toUpperCase());
+  try{await api("/api/send",{text});return true}catch(e){fail(e);return false}
+}
+function show(e){
+  const d=el("div","","msg "+e.kind);
+  if(e.opens)for(const line of e.text.split("\n")){
+    const m=/^\*?(\d+) /.exec(line);
+    if(m){const b=el("button",line,"open");b.type="button";b.onclick=()=>send(e.opens.replace("#",m[1]));d.append(b)}
+    else d.append(el("div",line));
+  }else d.append(e.text);
+  if(e.kind==="note")d.append(el("time",new Date(e.at*1000).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"})));
+  $("log").append(d);
+}
+async function listen(){
+  while(on){
+    try{
+      const d=await api("/api/feed?after="+last);
+      if(!on)return;
+      if(!d.events.length&&!$("log").children.length)$("log").append(el("p","Pick an app to start. You can also type the same commands you'd send by radio.","empty"));
+      last=d.last;
+      if(d.events.length){
+        document.querySelector(".empty")?.remove();
+        for(const e of d.events)show(e);
+        const log=$("log");log.scrollTop=log.scrollHeight;
+      }
+      unread(d.unread);
+      if($("err").dataset.net){delete $("err").dataset.net;$("err").hidden=true}
+    }catch(e){
+      if(!on)return;
+      fail(e);$("err").dataset.net=1;
+      await new Promise(r=>setTimeout(r,4000));
+    }
+  }
+}
+async function signedOut(){
+  on=false;last=0;$("log").replaceChildren();$("app").hidden=true;
+  const s=await fetch("/api/start").then(r=>r.json()).catch(()=>null),c=$("code");
+  if(!s){$("loginerr").textContent="Can't reach the server"}
+  else if(s.code){
+    $("how").replaceChildren("From your radio, send ",el("kbd","WEB")," to this server as a direct message. It texts you a code.");
+    c.inputMode="numeric";c.autocomplete="one-time-code";c.placeholder="1234 5678";c.setAttribute("aria-label","Code");
+  }else{
+    $("how").textContent="Type your name on "+s.name+". It's the one the menu greets you with on your radio.";
+    c.autocomplete="username";c.placeholder="Name";c.maxLength=8;c.setAttribute("aria-label","Name");
+  }
+  $("login").hidden=false;c.focus();
+}
+async function signIn(create){
+  $("loginerr").textContent="";$("create").hidden=true;
+  const text=$("code").value.trim();
+  try{await api("/api/login",{text,create});$("code").value="";await begin()}
+  catch(e){
+    $("loginerr").textContent=e.message;
+    if(e.isNew){$("create").textContent="Join as "+text;$("create").hidden=false}
+  }
+}
+async function begin(){
+  me=await api("/api/me");
+  document.title=me.name;$("login").hidden=true;$("app").hidden=false;
+  drawNav();choose("B");
+  if(!on){on=true;listen()}
+}
+$("signin").onsubmit=ev=>{ev.preventDefault();signIn(false)};
+$("create").onclick=()=>signIn(true);
+$("send").onsubmit=async ev=>{
+  ev.preventDefault();const t=$("text"),v=t.value.trim();
+  if(!v)return;
+  t.value="";if(!await send(v)&&!t.value)t.value=v;
+};
+begin().catch(e=>{if(e.message)$("loginerr").textContent=e.message});
+}
+</script>
+</body>
+</html>
